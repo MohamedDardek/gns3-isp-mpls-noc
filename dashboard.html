@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOC | ISP MPLS Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js"></script>
+    <style>
+        :root[data-theme="dark"] {
+            --bg-canvas: #070C17;
+            --bg-surface: #0D1424;
+            --bg-card: #111B2E;
+            --bg-elevated: #17233B;
+            --bg-hover: #1C2A45;
+            --bg-code: #080E1A;
+            --border: #1E2D4A;
+            --border-strong: #2C3F63;
+            --text-primary: #F1F5F9;
+            --text-secondary: #94A3B8;
+            --text-muted: #64748B;
+            --accent: #38BDF8;
+            --accent-dim: rgba(56, 189, 248, 0.14);
+            --green: #10B981;
+            --green-dim: rgba(16, 185, 129, 0.14);
+            --amber: #F59E0B;
+            --amber-dim: rgba(245, 158, 11, 0.14);
+            --red: #F43F5E;
+            --red-dim: rgba(244, 63, 94, 0.14);
+            --purple: #A78BFA;
+            --purple-dim: rgba(167, 139, 250, 0.14);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+            --grid-line: rgba(148, 163, 184, 0.08);
+        }
+
+        :root[data-theme="light"] {
+            --bg-canvas: #F3F6FA;
+            --bg-surface: #FFFFFF;
+            --bg-card: #FFFFFF;
+            --bg-elevated: #F8FAFC;
+            --bg-hover: #EEF2F7;
+            --bg-code: #0F172A;
+            --border: #E2E8F0;
+            --border-strong: #CBD5E1;
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+            --accent: #0284C7;
+            --accent-dim: rgba(2, 132, 199, 0.1);
+            --green: #059669;
+            --green-dim: rgba(5, 150, 105, 0.1);
+            --amber: #D97706;
+            --amber-dim: rgba(217, 119, 6, 0.1);
+            --red: #E11D48;
+            --red-dim: rgba(225, 29, 72, 0.1);
+            --purple: #7C3AED;
+            --purple-dim: rgba(124, 58, 237, 0.1);
+            --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+            --grid-line: rgba(15, 23, 42, 0.06);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── HEADER ─────────────────────────────────── */
+        .header {
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border);
+            padding: 0 1.5rem;
+            height: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; }
+
+        .brand-mark {
+            width: 36px; height: 36px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 16px rgba(14, 165, 233, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-mark svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; }
+
+        .brand-text h1 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .header-right { display: flex; align-items: center; gap: 0.75rem; }
+
+        .pill {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 0.35rem 0.7rem;
+            border-radius: 999px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+        }
+
+        .pill strong { color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+        .pill.clickable { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+        .pill.clickable:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+        .pill.alert-pill { background: var(--red-dim); border-color: rgba(244, 63, 94, 0.35); color: var(--red); }
+
+        .pulse-dot {
+            width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+        }
+        .pulse-dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+        .pulse-dot.warning { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+        .pulse-dot.danger { background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulse 1.2s infinite; }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+
+        .icon-btn {
+            width: 34px; height: 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: all 0.15s;
+        }
+        .icon-btn:hover { color: var(--text-primary); border-color: var(--border-strong); background: var(--bg-hover); }
+        .icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+        /* ── LAYOUT ─────────────────────────────────── */
+        .layout {
+            display: grid;
+            grid-template-columns: 236px 1fr;
+            height: calc(100vh - 60px);
+        }
+
+        /* ── SIDEBAR ────────────────────────────────── */
+        .sidebar {
+            background: var(--bg-surface);
+            border-right: 1px solid var(--border);
+            padding: 1.25rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-y: auto;
+        }
+
+        .nav-group { margin-bottom: 1.5rem; }
+
+        .nav-label {
+            font-size: 0.67rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            padding: 0 0.65rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .nav-item {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.55rem 0.7rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+            margin-bottom: 2px;
+            user-select: none;
+        }
+
+        .nav-item-left { display: flex; align-items: center; gap: 10px; }
+        .nav-item svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+        .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+
+        .nav-badge {
+            font-size: 0.68rem; font-weight: 700;
+            padding: 1px 6px; border-radius: 999px;
+            background: var(--red); color: #fff;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .sidebar-footer {
+            padding: 0.8rem;
+            border-radius: 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+        }
+
+        .sidebar-footer-row {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 0.35rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+        }
+
+        /* ── MAIN CONTENT ───────────────────────────── */
+        .main {
+            padding: 1.75rem 2rem;
+            overflow-y: auto;
+        }
+
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.18s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .page-top {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap;
+        }
+
+        .page-top h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+        .page-top p { font-size: 0.83rem; color: var(--text-secondary); margin-top: 0.2rem; }
+
+        /* ── CARDS & GRIDS ──────────────────────────── */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem 1.4rem;
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1rem; gap: 0.75rem; flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.15rem 1.3rem;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem; }
+        .kpi-label { font-size: 0.73rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-secondary); }
+
+        .kpi-icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .kpi-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+        .kpi-icon.green { background: var(--green-dim); color: var(--green); }
+        .kpi-icon.blue { background: var(--accent-dim); color: var(--accent); }
+        .kpi-icon.purple { background: var(--purple-dim); color: var(--purple); }
+        .kpi-icon.red { background: var(--red-dim); color: var(--red); }
+
+        .kpi-value {
+            font-size: 1.9rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+        }
+
+        .kpi-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem; }
+
+        .progress-track {
+            height: 4px; background: var(--bg-elevated);
+            border-radius: 99px; margin-top: 0.6rem; overflow: hidden;
+        }
+        .progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+        /* ── ZONE HEALTH STRIP ──────────────────────── */
+        .zone-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .zone-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.95rem 1.1rem;
+            cursor: pointer;
+            transition: border-color 0.15s, transform 0.15s;
+        }
+        .zone-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+        .zone-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
+        .zone-name { font-size: 0.84rem; font-weight: 700; }
+        .zone-tag {
+            font-size: 0.67rem; font-family: 'JetBrains Mono', monospace;
+            padding: 2px 6px; border-radius: 4px;
+            background: var(--bg-elevated); color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        .zone-meta { font-size: 0.72rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 0.55rem; }
+        .zone-foot { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; }
+
+        .overview-split {
+            display: grid;
+            grid-template-columns: 1.65fr 1fr;
+            gap: 1rem;
+        }
+
+        .chart-wrap { position: relative; height: 270px; }
+
+        /* ── BUTTONS & INPUTS ───────────────────────── */
+        .btn {
+            padding: 0.46rem 0.9rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: 'Inter', inherit;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #061322; font-weight: 600; }
+        .btn.primary:hover { filter: brightness(1.08); }
+        .btn.danger { color: var(--red); border-color: rgba(244, 63, 94, 0.35); background: var(--red-dim); }
+        .btn.danger:hover { background: var(--red); color: #fff; }
+        .btn.sm { padding: 0.32rem 0.65rem; font-size: 0.74rem; }
+        .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+        .input, .select {
+            padding: 0.48rem 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            font-family: 'Inter', inherit;
+            outline: none;
+        }
+        .input:focus, .select:focus { border-color: var(--accent); }
+        .input.mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* ── FILTER CHIPS ───────────────────────────── */
+        .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.15rem; flex-wrap: wrap; }
+        .chip-row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+        .chip {
+            padding: 0.32rem 0.72rem;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
+        .chip.active, .chip.selected { background: var(--accent); color: #061322; border-color: var(--accent); font-weight: 600; }
+
+        /* ── DEVICE CARDS ───────────────────────────── */
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 1rem;
+        }
+
+        .device-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.15rem;
+            box-shadow: var(--shadow);
+            transition: border-color 0.15s;
+        }
+        .device-card:hover { border-color: var(--border-strong); }
+        .device-card.offline-card { border-color: rgba(244, 63, 94, 0.4); }
+
+        .device-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.85rem; }
+        .device-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .device-title-row h3 { font-size: 0.96rem; font-weight: 700; }
+
+        .role-badge {
+            font-size: 0.66rem; font-weight: 600;
+            padding: 2px 7px; border-radius: 5px;
+            background: var(--bg-elevated); color: var(--accent);
+            border: 1px solid var(--border);
+        }
+
+        .device-meta { font-size: 0.75rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-top: 0.22rem; }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 0.2rem 0.6rem; border-radius: 999px;
+            font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+            flex-shrink: 0;
+        }
+        .status-badge.online { background: var(--green-dim); color: var(--green); }
+        .status-badge.offline { background: var(--red-dim); color: var(--red); }
+
+        .metrics-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.85rem;
+        }
+
+        .metric-box {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.62rem 0.75rem;
+        }
+        .metric-lbl { font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.25rem; }
+        .metric-val { font-size: 0.95rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+        .metric-val.small { font-size: 0.76rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .error-strip {
+            background: var(--red-dim);
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            color: var(--red);
+            border-radius: 7px;
+            padding: 0.45rem 0.65rem;
+            font-size: 0.72rem;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 0.75rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .device-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+        .action-group { display: flex; gap: 0.35rem; }
+
+        /* ── TOPOLOGY ───────────────────────────────── */
+        .topo-shell {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: var(--shadow);
+        }
+
+        .topo-legend {
+            display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;
+            font-size: 0.75rem; color: var(--text-secondary);
+            margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border);
+        }
+        .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+        .legend-swatch { width: 10px; height: 10px; border-radius: 50%; }
+
+        .topology-svg { width: 100%; height: 610px; display: block; }
+        .topo-node { cursor: pointer; transition: opacity 0.15s; }
+        .topo-node:hover rect { stroke-width: 2.5; }
+        .topo-link { stroke-width: 2; fill: none; }
+        .topo-link.up { stroke: #10B981; stroke-dasharray: 6 5; animation: flow 1.8s linear infinite; }
+        .topo-link.core-up { stroke: #38BDF8; stroke-dasharray: 7 5; animation: flow 1.5s linear infinite; stroke-width: 2.5; }
+        .topo-link.down { stroke: #F43F5E; stroke-dasharray: 3 3; opacity: 0.7; }
+        @keyframes flow { to { stroke-dashoffset: -22; } }
+
+        /* ── CONFIG & DIFF VIEWER ───────────────────── */
+        .config-layout { display: grid; grid-template-columns: 250px 1fr; gap: 1rem; }
+
+        .list-item {
+            padding: 0.55rem 0.7rem;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            transition: all 0.15s;
+        }
+        .list-item:hover { background: var(--bg-hover); }
+        .list-item.active { background: var(--accent-dim); border-color: rgba(56, 189, 248, 0.35); }
+
+        .code-panel {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.65;
+            max-height: 540px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            color: #CBD5E1;
+        }
+
+        .cfg-comment { color: #475569; }
+        .cfg-section { color: #38BDF8; font-weight: 600; }
+        .cfg-cmd { color: #93C5FD; }
+        .cfg-sub { color: #C4B5FD; }
+
+        .diff-line { padding: 0.12rem 0.5rem; margin: 0 -0.5rem; }
+        .diff-line.added { background: rgba(16, 185, 129, 0.16); color: #6EE7B7; }
+        .diff-line.removed { background: rgba(244, 63, 94, 0.16); color: #FDA4AF; }
+        .diff-line.header { background: rgba(56, 189, 248, 0.1); color: #7DD3FC; font-weight: 600; margin-top: 4px; }
+        .diff-line.context { color: #64748B; }
+
+        /* ── AUTOMATION ─────────────────────────────── */
+        .auto-layout { display: grid; grid-template-columns: 240px 1fr; gap: 1rem; height: calc(100vh - 175px); min-height: 560px; }
+        .auto-sidebar { display: flex; flex-direction: column; overflow-y: auto; }
+        .auto-main { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+        #monaco-editor { flex: 1; min-height: 220px; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+
+        .console-box {
+            background: var(--bg-code);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.8rem 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.77rem;
+            height: 200px;
+            overflow-y: auto;
+            color: #94A3B8;
+        }
+        .log-info { color: #93C5FD; }
+        .log-success { color: #34D399; }
+        .log-warning { color: #FBBF24; }
+        .log-error { color: #FB7185; }
+
+        .del-btn {
+            border: none; background: transparent; color: var(--text-muted);
+            cursor: pointer; padding: 4px; border-radius: 5px; opacity: 0.65;
+        }
+        .del-btn:hover { background: var(--red-dim); color: var(--red); opacity: 1; }
+
+        /* ── ALERTS ─────────────────────────────────── */
+        .alerts-layout { display: grid; grid-template-columns: 1fr 340px; gap: 1rem; }
+
+        .alert-row {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--red);
+            border-radius: 8px;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.55rem;
+            display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+        }
+        .alert-row.warning { border-left-color: var(--amber); }
+        .alert-row.acknowledged { opacity: 0.45; }
+
+        .sev-tag {
+            font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+            padding: 2px 7px; border-radius: 4px; margin-right: 8px;
+        }
+        .sev-tag.critical { background: var(--red-dim); color: var(--red); }
+        .sev-tag.warning { background: var(--amber-dim); color: var(--amber); }
+
+        .rule-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.7rem 0.85rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+
+        .switch { position: relative; display: inline-block; width: 38px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; inset: 0; background: var(--border-strong); border-radius: 99px; cursor: pointer; transition: 0.2s; }
+        .slider:before { content: ""; position: absolute; width: 14px; height: 14px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+        input:checked + .slider { background: var(--accent); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        /* ── MODAL ──────────────────────────────────── */
+        .modal-backdrop {
+            position: fixed; inset: 0;
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(4px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 500; padding: 1rem;
+        }
+        .modal-backdrop.open { display: flex; }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            border-radius: 14px;
+            width: 100%; max-width: 680px;
+            padding: 1.4rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        /* ── TOAST ──────────────────────────────────── */
+        .toast-wrap { position: fixed; top: 72px; right: 20px; z-index: 600; display: flex; flex-direction: column; gap: 0.5rem; }
+        .toast {
+            padding: 0.75rem 1.1rem;
+            border-radius: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-strong);
+            border-left: 3px solid var(--accent);
+            font-size: 0.82rem; font-weight: 500;
+            box-shadow: var(--shadow);
+            animation: slideIn 0.2s ease;
+            min-width: 260px;
+        }
+        .toast.success { border-left-color: var(--green); }
+        .toast.error { border-left-color: var(--red); }
+        .toast.warning { border-left-color: var(--amber); }
+        @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        .spinner {
+            width: 13px; height: 13px;
+            border: 2px solid var(--border-strong);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+        @media (max-width: 1100px) {
+            .kpi-grid, .zone-grid { grid-template-columns: repeat(2, 1fr); }
+            .overview-split, .alerts-layout, .config-layout, .auto-layout { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="header">
+        <div class="brand">
+            <div class="brand-mark">
+                <svg viewBox="0 0 24 24"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="21" y1="17" x2="14.6" y2="13.5"/><line x1="3" y1="17" x2="9.4" y2="13.5"/></svg>
+            </div>
+            <div class="brand-text">
+                <h1>ISP MPLS Command Center</h1>
+                <span>AS 65000 · 3-Zone L3VPN Operations</span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div class="pill alert-pill clickable" id="header-alert-pill" onclick="showPage('alerts')" style="display:none;">
+                <span class="pulse-dot danger"></span>
+                <span><strong id="header-alert-count">0</strong> Active Alerts</span>
+            </div>
+            <div class="pill">
+                <span class="pulse-dot online" id="ws-dot"></span>
+                <span id="ws-label">Live</span>
+            </div>
+            <div class="pill">
+                <span>Online: <strong id="header-online">0/15</strong></span>
+            </div>
+            <div class="pill">
+                <span>Last poll: <strong id="last-poll">—</strong></span>
+            </div>
+            <button class="icon-btn" onclick="toggleTheme()" title="Toggle Light/Dark Theme">
+                <svg id="theme-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div>
+                <div class="nav-group">
+                    <div class="nav-label">Monitor</div>
+                    <div class="nav-item active" data-page="overview" onclick="showPage('overview')">
+                        <span class="nav-item-left"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview</span>
+                    </div>
+                    <div class="nav-item" data-page="devices" onclick="showPage('devices')">
+                        <span class="nav-item-left"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Devices</span>
+                    </div>
+                    <div class="nav-item" data-page="topology" onclick="showPage('topology')">
+                        <span class="nav-item-left"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M10.5 7.5 6.5 16.5M13.5 7.5l4 9M8 19h8"/></svg>MPLS Topology</span>
+                    </div>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-label">Management</div>
+                    <div class="nav-item" data-page="configs" onclick="showPage('configs')">
+                        <span class="nav-item-left"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Config &amp; Diff</span>
+                    </div>
+                    <div class="nav-item" data-page="scripts" onclick="showPage('scripts')">
+                        <span class="nav-item-left"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>Automation</span>
+                    </div>
+                </div>
+
+                <div class="nav-group">
+                    <div class="nav-label">Operations</div>
+                    <div class="nav-item" data-page="alerts" onclick="showPage('alerts')">
+                        <span class="nav-item-left"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Alerts</span>
+                        <span class="nav-badge" id="nav-alert-badge" style="display:none;">0</span>
+                    </div>
+                    <div class="nav-item" data-page="settings" onclick="showPage('settings')">
+                        <span class="nav-item-left"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>System &amp; GNS3</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div style="font-weight:600; color:var(--text-primary); margin-bottom:2px;">Jump Host Tunnel</div>
+                <div class="sidebar-footer-row">
+                    <span id="sb-jump-ip">192.168.133.129</span>
+                    <span id="sb-jump-state" style="color:var(--green);">Checking</span>
+                </div>
+                <div class="sidebar-footer-row" style="color:var(--text-muted);">
+                    <span>Poll Interval</span>
+                    <span id="sb-poll-int">45s</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <!-- OVERVIEW PAGE -->
+            <section class="page active" id="page-overview">
+                <div class="page-top">
+                    <div>
+                        <h2>Network Operations Overview</h2>
+                        <p>Live management telemetry across AS 65000 core and Zones A, B &amp; C</p>
+                    </div>
+                    <button class="btn primary" onclick="manualPoll()">
+                        <span class="spinner" id="poll-spinner" style="display:none; border-top-color:#061322;"></span>
+                        <span id="poll-btn-text">Poll All Devices</span>
+                    </button>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Availability</span>
+                            <span class="kpi-icon green"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-online">0/15</div>
+                        <div class="kpi-sub" id="kpi-avail-pct">0% reachable via SSH</div>
+                        <div class="progress-track"><div class="progress-fill" id="kpi-avail-bar" style="width:0%; background:var(--green);"></div></div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Avg CPU Load</span>
+                            <span class="kpi-icon blue"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-cpu">0%</div>
+                        <div class="kpi-sub" id="kpi-cpu-peak">Peak: —</div>
+                        <div class="progress-track"><div class="progress-fill" id="kpi-cpu-bar" style="width:0%; background:var(--accent);"></div></div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Avg Memory</span>
+                            <span class="kpi-icon purple"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-mem">0%</div>
+                        <div class="kpi-sub" id="kpi-mem-sub">IOS / IOS-XE Processor Pool</div>
+                        <div class="progress-track"><div class="progress-fill" id="kpi-mem-bar" style="width:0%; background:var(--purple);"></div></div>
+                    </div>
+
+                    <div class="kpi-card" style="cursor:pointer;" onclick="showPage('alerts')">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Active Alerts</span>
+                            <span class="kpi-icon red"><svg viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-alerts" style="color:var(--green);">0</div>
+                        <div class="kpi-sub" id="kpi-alerts-sub">All systems nominal</div>
+                        <div class="progress-track"><div class="progress-fill" id="kpi-alerts-bar" style="width:0%; background:var(--red);"></div></div>
+                    </div>
+                </div>
+
+                <!-- ZONE HEALTH STRIP -->
+                <div class="zone-grid" id="zone-health-grid"></div>
+
+                <!-- CHART + LIVE ALERT FEED -->
+                <div class="overview-split">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Per-Node CPU &amp; Memory Telemetry</span>
+                            <div class="chip-row">
+                                <span class="chip active" id="chart-bar-btn" onclick="setChartType('bar')">Bar</span>
+                                <span class="chip" id="chart-line-btn" onclick="setChartType('line')">Line</span>
+                            </div>
+                        </div>
+                        <div class="chart-wrap"><canvas id="overviewChart"></canvas></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Live Incident Feed</span>
+                            <button class="btn sm" onclick="showPage('alerts')">View All</button>
+                        </div>
+                        <div id="overview-alerts-feed" style="max-height:270px; overflow-y:auto;">
+                            <div style="color:var(--text-muted); font-size:0.82rem;">Checking alerts…</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DEVICES PAGE -->
+            <section class="page" id="page-devices">
+                <div class="page-top">
+                    <div>
+                        <h2>Managed Network Inventory</h2>
+                        <p>Real-time health, interface counts, metric history &amp; GNS3 node controls</p>
+                    </div>
+                    <button class="btn" onclick="discoverGNS3()">Re-discover GNS3 Nodes</button>
+                </div>
+
+                <div class="toolbar">
+                    <div class="chip-row" id="device-filter-chips">
+                        <span class="chip active" onclick="setDeviceFilter('All', this)">All (15)</span>
+                        <span class="chip" onclick="setDeviceFilter('Backbone', this)">Backbone</span>
+                        <span class="chip" onclick="setDeviceFilter('Zone A', this)">Zone A</span>
+                        <span class="chip" onclick="setDeviceFilter('Zone B', this)">Zone B</span>
+                        <span class="chip" onclick="setDeviceFilter('Zone C', this)">Zone C</span>
+                        <span class="chip" onclick="setDeviceFilter('Offline', this)">Offline</span>
+                    </div>
+                    <input type="text" class="input" id="device-search" placeholder="Search hostname, IP, model…" oninput="renderDeviceGrid()" style="width:240px;">
+                </div>
+
+                <div class="device-grid" id="device-grid"></div>
+            </section>
+
+            <!-- TOPOLOGY PAGE -->
+            <section class="page" id="page-topology">
+                <div class="page-top">
+                    <div>
+                        <h2>ISP 3-Zone MPLS L3VPN Topology</h2>
+                        <p>Interactive backbone &amp; customer edge map — click any node to inspect live status</p>
+                    </div>
+                    <button class="btn" onclick="manualPoll()">Refresh Links</button>
+                </div>
+
+                <div class="topo-shell">
+                    <div class="topo-legend">
+                        <span class="legend-item"><span class="legend-swatch" style="background:#38BDF8;"></span>MPLS Backbone (OSPF Area 0 / LDP / VPNv4)</span>
+                        <span class="legend-item"><span class="legend-swatch" style="background:#10B981;"></span>Reachable Node / Active Link</span>
+                        <span class="legend-item"><span class="legend-swatch" style="background:#F43F5E;"></span>Unreachable Node / Down Link</span>
+                        <span class="legend-item" style="margin-left:auto; font-family:'JetBrains Mono',monospace;">AS 65000 ↔ AS 65001 / 65002 / 65003</span>
+                    </div>
+                    <svg class="topology-svg" id="topology-svg" viewBox="0 0 1100 610" preserveAspectRatio="xMidYMid meet"></svg>
+                </div>
+            </section>
+
+            <!-- CONFIGS & DIFF PAGE -->
+            <section class="page" id="page-configs">
+                <div class="page-top">
+                    <div>
+                        <h2>Configuration Manager &amp; Diff Viewer</h2>
+                        <p>Archive running-configs via SSH, browse version history &amp; inspect unified diffs</p>
+                    </div>
+                </div>
+
+                <div class="config-layout">
+                    <div class="card" style="padding:1rem; max-height:660px; overflow-y:auto;">
+                        <div class="card-title" style="margin-bottom:0.75rem;">Devices</div>
+                        <div id="config-device-list"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <span class="card-title" id="cfg-header-title">Running Configuration</span>
+                                <div id="cfg-header-sub" style="font-size:0.74rem; color:var(--text-muted); margin-top:2px; font-family:'JetBrains Mono',monospace;">Select a device on the left</div>
+                            </div>
+                            <div style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+                                <select class="select" id="cfg-version-select" onchange="loadSelectedConfigVersion()" style="display:none;"></select>
+                                <button class="btn sm" id="cfg-diff-toggle" onclick="toggleDiffMode()" style="display:none;">Compare Versions</button>
+                                <button class="btn sm primary" onclick="pullLiveConfig()">Pull Live SSH</button>
+                                <button class="btn sm" onclick="downloadConfig()">Download .cfg</button>
+                            </div>
+                        </div>
+
+                        <div id="diff-controls" style="display:none; margin-bottom:0.85rem; padding:0.75rem; background:var(--bg-elevated); border:1px solid var(--border); border-radius:8px; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+                            <span style="font-size:0.76rem; color:var(--text-secondary);">Base:</span>
+                            <select class="select" id="diff-ver-a"></select>
+                            <span style="font-size:0.76rem; color:var(--text-secondary);">Target:</span>
+                            <select class="select" id="diff-ver-b"></select>
+                            <button class="btn sm primary" onclick="runConfigDiff()">Run Diff</button>
+                        </div>
+
+                        <div class="code-panel" id="config-viewer">Select a device to inspect or archive its Cisco IOS running-config…</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AUTOMATION PAGE -->
+            <section class="page" id="page-scripts">
+                <div class="page-top">
+                    <div>
+                        <h2>Network Automation Engine</h2>
+                        <p>Execute Netmiko Python scripts via jump host with real-time WebSocket streaming</p>
+                    </div>
+                    <button class="btn" onclick="loadMplsVerifyTemplate()">Load MPLS Verification Script</button>
+                </div>
+
+                <div class="auto-layout">
+                    <div class="card auto-sidebar" style="padding:1rem;">
+                        <div class="card-title" style="margin-bottom:0.75rem;">Saved Scripts</div>
+                        <button class="btn primary" style="width:100%; justify-content:center; margin-bottom:0.8rem;" onclick="newScript()">+ New Script</button>
+                        <div id="saved-scripts-list"></div>
+                    </div>
+
+                    <div class="auto-main">
+                        <div class="card" style="padding:0.75rem 1rem; display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+                            <input type="text" id="script-name" class="input mono" placeholder="Script name…" style="flex:1; min-width:180px;">
+                            <button class="btn" onclick="saveScript()">Save</button>
+                            <button class="btn primary" onclick="runScript()">▶ Run (Ctrl+Enter)</button>
+                        </div>
+
+                        <div class="card" style="padding:0.75rem 1rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem; flex-wrap:wrap; gap:0.5rem;">
+                                <span class="card-title">Target Devices (<span id="selected-count">0</span>)</span>
+                                <div class="chip-row">
+                                    <button class="btn sm" onclick="selectGroup('all')">All (15)</button>
+                                    <button class="btn sm" onclick="selectGroup('Core RR')">Core</button>
+                                    <button class="btn sm" onclick="selectGroup('Provider Edge')">PE</button>
+                                    <button class="btn sm" onclick="selectGroup('Customer Edge')">CE</button>
+                                    <button class="btn sm" onclick="selectGroup('Access Switch')">Switches</button>
+                                    <button class="btn sm" onclick="selectGroup('Customer Router')">Customer</button>
+                                    <button class="btn sm danger" onclick="selectGroup('none')">Clear</button>
+                                </div>
+                            </div>
+                            <div class="chip-row" id="script-device-selector"></div>
+                        </div>
+
+                        <div id="monaco-editor"></div>
+
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                                <span class="card-title">Live Output Console</span>
+                                <div style="display:flex; gap:0.4rem;">
+                                    <button class="btn sm" onclick="copyConsole()">Copy Output</button>
+                                    <button class="btn sm" onclick="clearConsole()">Clear</button>
+                                </div>
+                            </div>
+                            <div class="console-box" id="script-output"><span style="color:#475569;">// Streaming console ready…</span></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ALERTS PAGE -->
+            <section class="page" id="page-alerts">
+                <div class="page-top">
+                    <div>
+                        <h2>Alert Center</h2>
+                        <p>Debounced incident alerts (auto-resolves when unreachable nodes recover)</p>
+                    </div>
+                    <button class="btn primary" onclick="acknowledgeAllAlerts()">Acknowledge All Open</button>
+                </div>
+
+                <div class="alerts-layout">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Incidents</span>
+                            <div class="chip-row">
+                                <span class="chip active" id="tab-unack" onclick="loadAlerts(true)">Unacknowledged</span>
+                                <span class="chip" id="tab-all" onclick="loadAlerts(false)">All History</span>
+                            </div>
+                        </div>
+                        <div id="alerts-list">Loading alerts…</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title" style="margin-bottom:0.9rem;">Alert Threshold Rules</div>
+                        <div id="alert-rules-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SETTINGS PAGE -->
+            <section class="page" id="page-settings">
+                <div class="page-top">
+                    <div>
+                        <h2>System &amp; GNS3 Integration</h2>
+                        <p>GNS3 REST API node mapping and jump-host poller diagnostics</p>
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">GNS3 REST API</span>
+                            <button class="btn sm primary" onclick="discoverGNS3()">Re-discover Nodes</button>
+                        </div>
+                        <div id="gns3-status-box" style="font-size:0.84rem; line-height:1.8; color:var(--text-secondary);">Checking GNS3 server…</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Backend Poller &amp; Jump Host</span>
+                            <button class="btn sm" onclick="loadHealth()">Refresh</button>
+                        </div>
+                        <div id="health-status-box" style="font-size:0.84rem; line-height:1.8; color:var(--text-secondary);">Loading diagnostics…</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- DEVICE INSPECTOR / HISTORY MODAL -->
+    <div class="modal-backdrop" id="device-modal" onclick="if(event.target===this) closeModal()">
+        <div class="modal">
+            <div class="card-header" style="margin-bottom:0.8rem;">
+                <div>
+                    <h3 id="modal-title" style="font-size:1.1rem; font-weight:700;">Device</h3>
+                    <div id="modal-subtitle" style="font-size:0.76rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;"></div>
+                </div>
+                <button class="icon-btn" onclick="closeModal()"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+            <div id="modal-stats" style="display:grid; grid-template-columns:repeat(4,1fr); gap:0.6rem; margin-bottom:1rem;"></div>
+            <div class="card-title" style="margin-bottom:0.5rem;">Historical CPU &amp; Memory Trend</div>
+            <div style="height:220px; position:relative; margin-bottom:1rem;"><canvas id="historyChart"></canvas></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <div id="modal-gns3-btns" style="display:flex; gap:0.4rem;"></div>
+                <div style="display:flex; gap:0.5rem;">
+                    <button class="btn primary" id="modal-cfg-btn">Inspect Running-Config</button>
+                    <button class="btn" onclick="closeModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-wrap" id="toast-wrap"></div>
+
+    <script>
+        let ws = null, devices = [], currentConfigDevice = null, currentConfigText = '';
+        let currentConfigVersions = [], diffMode = false, editor = null;
+        let currentScriptId = null, pendingScriptContent = null;
+        let selectedScriptDevices = new Set(), overviewChart = null, historyChart = null;
+        let overviewChartType = 'bar', activeDeviceFilter = 'All', streamingActive = false;
+
+        // ── THEME ────────────────────────────────────────
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('noc_theme', theme);
+            if (devices.length) updateOverviewChart(devices);
+        }
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+        }
+        applyTheme(localStorage.getItem('noc_theme') || 'dark');
+
+        // ── WEBSOCKET ────────────────────────────────────
+        function connectWebSocket() {
+            const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${proto}//${location.host}/ws`);
+            ws.onopen = () => { setWsState(true); ws.send(JSON.stringify({action: 'subscribe'})); };
+            ws.onmessage = (e) => handleWsMessage(JSON.parse(e.data));
+            ws.onclose = () => { setWsState(false); setTimeout(connectWebSocket, 3000); };
+            ws.onerror = () => setWsState(false);
+        }
+
+        function setWsState(up) {
+            const dot = document.getElementById('ws-dot');
+            const lbl = document.getElementById('ws-label');
+            dot.className = 'pulse-dot ' + (up ? 'online' : 'warning');
+            lbl.textContent = up ? 'Live' : 'Reconnecting';
+        }
+
+        function handleWsMessage(msg) {
+            if (msg.type === 'auto_poll' || msg.type === 'poll_result') {
+                updateDevices(msg.data);
+                document.getElementById('last-poll').textContent = new Date().toLocaleTimeString();
+                refreshAlertSummary();
+            } else if (msg.type === 'config_result') {
+                if (msg.data.success) {
+                    currentConfigText = msg.data.config;
+                    renderConfigText(msg.data.config);
+                    loadConfigVersions(currentConfigDevice);
+                    showToast('Live configuration pulled and versioned', 'success');
+                } else {
+                    document.getElementById('config-viewer').innerHTML = `<span style="color:var(--red);">SSH Error: ${escapeHtml(msg.data.error)}</span>`;
+                }
+            } else if (msg.type === 'script_start') {
+                streamingActive = false;
+            } else if (msg.type === 'script_line') {
+                streamingActive = true;
+                appendConsole(msg.data, 'info');
+            } else if (msg.type === 'script_complete') {
+                if (!streamingActive && msg.data && msg.data.output) {
+                    appendConsole(msg.data.output, msg.data.success ? 'success' : 'error');
+                }
+                const ok = msg.data && msg.data.success;
+                appendConsole(`Execution finished (exit code: ${msg.data ? msg.data.returncode : '?'})`, ok ? 'success' : 'error');
+                streamingActive = false;
+            } else if (msg.type === 'gns3_action_complete') {
+                showToast(`GNS3 ${msg.action} completed`, 'success');
+            }
+        }
+
+        // ── DATA UPDATES ─────────────────────────────────
+        function getMemPct(d) {
+            if (d.metrics && typeof d.metrics.memory_percent === 'number') return Math.round(d.metrics.memory_percent);
+            const used = d.metrics && d.metrics.used_memory ? d.metrics.used_memory : 0;
+            const free = d.metrics && d.metrics.free_memory ? d.metrics.free_memory : 0;
+            return (used + free) > 0 ? Math.round((used / (used + free)) * 100) : 0;
+        }
+
+        function updateDevices(list) {
+            devices = list || [];
+            const online = devices.filter(d => d.reachable);
+            const total = devices.length || 15;
+            const availPct = Math.round((online.length / Math.max(total, 1)) * 100);
+
+            document.getElementById('header-online').textContent = `${online.length}/${total}`;
+            document.getElementById('kpi-online').textContent = `${online.length}/${total}`;
+            document.getElementById('kpi-avail-pct').textContent = `${availPct}% reachable via SSH jump host`;
+            document.getElementById('kpi-avail-bar').style.width = `${availPct}%`;
+            document.getElementById('kpi-avail-bar').style.background = availPct === 100 ? 'var(--green)' : (availPct >= 75 ? 'var(--amber)' : 'var(--red)');
+
+            const cpus = online.filter(d => typeof d.metrics.cpu_1min === 'number');
+            const avgCpu = cpus.length ? Math.round(cpus.reduce((s, d) => s + d.metrics.cpu_1min, 0) / cpus.length) : 0;
+            const peak = cpus.sort((a, b) => b.metrics.cpu_1min - a.metrics.cpu_1min)[0];
+            document.getElementById('kpi-cpu').textContent = `${avgCpu}%`;
+            document.getElementById('kpi-cpu-peak').textContent = peak ? `Peak: ${peak.name} (${peak.metrics.cpu_1min}%)` : 'Peak: —';
+            document.getElementById('kpi-cpu-bar').style.width = `${avgCpu}%`;
+
+            const mems = online.map(d => getMemPct(d)).filter(v => v > 0);
+            const avgMem = mems.length ? Math.round(mems.reduce((s, v) => s + v, 0) / mems.length) : 0;
+            document.getElementById('kpi-mem').textContent = `${avgMem}%`;
+            document.getElementById('kpi-mem-bar').style.width = `${avgMem}%`;
+
+            renderZoneHealth();
+            updateOverviewChart(devices);
+            renderDeviceGrid();
+            renderTopology();
+            renderConfigDeviceList();
+            renderScriptDeviceChips();
+        }
+
+        function renderZoneHealth() {
+            const zones = [
+                { key: 'Backbone', title: 'AS 65000 Backbone', tag: 'MPLS / RR', meta: 'OSPF Area 0 · LDP · VPNv4' },
+                { key: 'Zone A', title: 'Zone A · Enterprise', tag: 'AS 65001', meta: 'VRF ENTERPRISE-A · 10.10.1.0/24' },
+                { key: 'Zone B', title: 'Zone B · Enterprise', tag: 'AS 65002', meta: 'VRF ENTERPRISE-B · 10.20.1.0/24' },
+                { key: 'Zone C', title: 'Zone C · Enterprise', tag: 'AS 65003', meta: 'VRF ENTERPRISE-C · 10.30.1.0/24' },
+            ];
+            document.getElementById('zone-health-grid').innerHTML = zones.map(z => {
+                const members = devices.filter(d => d.zone === z.key);
+                const up = members.filter(d => d.reachable).length;
+                const allUp = members.length > 0 && up === members.length;
+                const avgCpu = members.length ? Math.round(members.reduce((s, d) => s + (d.metrics.cpu_1min || 0), 0) / members.length) : 0;
+                return `<div class="zone-card" onclick="jumpToZone('${z.key}')">
+                    <div class="zone-head">
+                        <span class="zone-name">${z.title}</span>
+                        <span class="zone-tag">${z.tag}</span>
+                    </div>
+                    <div class="zone-meta">${z.meta}</div>
+                    <div class="zone-foot">
+                        <span style="display:inline-flex;align-items:center;gap:6px;font-weight:600;color:${allUp ? 'var(--green)' : 'var(--amber)'};">
+                            <span class="pulse-dot ${allUp ? 'online' : 'warning'}"></span>${up}/${members.length} Online
+                        </span>
+                        <span style="color:var(--text-muted);font-family:'JetBrains Mono',monospace;">CPU ${avgCpu}%</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function jumpToZone(zone) {
+            showPage('devices');
+            activeDeviceFilter = zone;
+            document.querySelectorAll('#device-filter-chips .chip').forEach(c => {
+                c.classList.toggle('active', c.textContent.startsWith(zone));
+            });
+            renderDeviceGrid();
+        }
+
+        function setChartType(type) {
+            overviewChartType = type;
+            document.getElementById('chart-bar-btn').classList.toggle('active', type === 'bar');
+            document.getElementById('chart-line-btn').classList.toggle('active', type === 'line');
+            updateOverviewChart(devices);
+        }
+
+        function updateOverviewChart(list) {
+            const ctx = document.getElementById('overviewChart').getContext('2d');
+            const isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+            const gridColor = isDark ? 'rgba(148,163,184,0.08)' : 'rgba(15,23,42,0.06)';
+            const tickColor = isDark ? '#94A3B8' : '#475569';
+            if (overviewChart) overviewChart.destroy();
+            overviewChart = new Chart(ctx, {
+                type: overviewChartType,
+                data: {
+                    labels: list.map(d => d.name),
+                    datasets: [
+                        {
+                            label: 'CPU %',
+                            data: list.map(d => d.metrics.cpu_1min || 0),
+                            backgroundColor: overviewChartType === 'bar' ? 'rgba(56, 189, 248, 0.75)' : 'rgba(56, 189, 248, 0.14)',
+                            borderColor: '#38BDF8',
+                            borderWidth: 2, borderRadius: 4, tension: 0.35, fill: overviewChartType === 'line'
+                        },
+                        {
+                            label: 'Memory %',
+                            data: list.map(d => getMemPct(d)),
+                            backgroundColor: overviewChartType === 'bar' ? 'rgba(167, 139, 250, 0.72)' : 'rgba(167, 139, 250, 0.14)',
+                            borderColor: '#A78BFA',
+                            borderWidth: 2, borderRadius: 4, tension: 0.35, fill: overviewChartType === 'line'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: tickColor, font: { family: 'Inter', size: 12 }, boxWidth: 12 } } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: tickColor, callback: v => v + '%' } },
+                        x: { grid: { display: false }, ticks: { color: tickColor, font: { family: 'JetBrains Mono', size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // ── DEVICES GRID ─────────────────────────────────
+        function setDeviceFilter(filter, el) {
+            activeDeviceFilter = filter;
+            document.querySelectorAll('#device-filter-chips .chip').forEach(c => c.classList.remove('active'));
+            if (el) el.classList.add('active');
+            renderDeviceGrid();
+        }
+
+        function renderDeviceGrid() {
+            const q = (document.getElementById('device-search')?.value || '').trim().toLowerCase();
+            const filtered = devices.filter(d => {
+                if (activeDeviceFilter === 'Offline' && d.reachable) return false;
+                if (activeDeviceFilter !== 'All' && activeDeviceFilter !== 'Offline' && d.zone !== activeDeviceFilter) return false;
+                if (q && !(d.name.toLowerCase().includes(q) || d.ip.includes(q) || d.model.toLowerCase().includes(q) || (d.role || '').toLowerCase().includes(q))) return false;
+                return true;
+            });
+
+            const grid = document.getElementById('device-grid');
+            if (!filtered.length) {
+                grid.innerHTML = `<div class="card" style="grid-column:1/-1; color:var(--text-muted); text-align:center; padding:2rem;">No matching devices found.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(d => {
+                const cpu = d.metrics.cpu_1min || 0;
+                const mem = getMemPct(d);
+                const ifUp = d.interfaces ? d.interfaces.up : 0;
+                const ifTot = d.interfaces ? d.interfaces.total : 0;
+                const uptime = d.metrics.uptime ? formatUptime(d.metrics.uptime) : '—';
+                const cpuCol = cpu >= 80 ? 'var(--red)' : (cpu >= 50 ? 'var(--amber)' : 'var(--green)');
+                return `<div class="device-card ${d.reachable ? '' : 'offline-card'}">
+                    <div class="device-head">
+                        <div>
+                            <div class="device-title-row">
+                                <h3>${d.name}</h3>
+                                <span class="role-badge">${d.role || d.type}</span>
+                            </div>
+                            <div class="device-meta">${d.ip} · ${d.model} · ${d.zone}</div>
+                        </div>
+                        <span class="status-badge ${d.reachable ? 'online' : 'offline'}">
+                            <span class="pulse-dot ${d.reachable ? 'online' : 'danger'}" style="width:6px;height:6px;"></span>
+                            ${d.reachable ? 'Online' : 'Offline'}
+                        </span>
+                    </div>
+                    ${!d.reachable && d.error ? `<div class="error-strip" title="${escapeHtml(d.error)}">${escapeHtml(d.error)}</div>` : ''}
+                    <div class="metrics-grid">
+                        <div class="metric-box">
+                            <div class="metric-lbl">CPU Load</div>
+                            <div class="metric-val" style="color:${cpuCol}">${cpu}%</div>
+                            <div class="progress-track"><div class="progress-fill" style="width:${cpu}%;background:${cpuCol};"></div></div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">Memory</div>
+                            <div class="metric-val" style="color:var(--purple)">${mem}%</div>
+                            <div class="progress-track"><div class="progress-fill" style="width:${mem}%;background:var(--purple);"></div></div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">Interfaces</div>
+                            <div class="metric-val" style="color:var(--accent)">${ifUp} / ${ifTot} <span style="font-size:0.7rem;color:var(--text-muted);">up</span></div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-lbl">Uptime</div>
+                            <div class="metric-val small" title="${escapeHtml(uptime)}">${escapeHtml(uptime)}</div>
+                        </div>
+                    </div>
+                    <div class="device-actions">
+                        <div class="action-group">
+                            <button class="btn sm" onclick="openDeviceModal('${d.id}')">History</button>
+                            <button class="btn sm" onclick="jumpToConfig('${d.id}')">Config</button>
+                        </div>
+                        ${d.gns3_node_id ? `<div class="action-group">
+                            <button class="btn sm" onclick="gns3Action('${d.gns3_node_id}','start')" title="Start">▶</button>
+                            <button class="btn sm danger" onclick="gns3Action('${d.gns3_node_id}','stop')" title="Stop">⏹</button>
+                            <button class="btn sm" onclick="gns3Action('${d.gns3_node_id}','reload')" title="Reload">↺</button>
+                        </div>` : `<span style="font-size:0.7rem;color:var(--text-muted);">GNS3 unmapped</span>`}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ── REAL 15-DEVICE MPLS TOPOLOGY SVG ─────────────
+        function renderTopology() {
+            const svg = document.getElementById('topology-svg');
+            const byId = Object.fromEntries(devices.map(d => [d.id, d]));
+            const isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+            const cardBg = isDark ? '#111B2E' : '#FFFFFF';
+            const zoneBg = isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(241, 245, 249, 0.85)';
+            const borderCol = isDark ? '#1E2D4A' : '#CBD5E1';
+            const textMain = isDark ? '#F1F5F9' : '#0F172A';
+            const textSub = isDark ? '#94A3B8' : '#475569';
+
+            const coords = {
+                core1: { x: 260, y: 105, sub: '1.1.1.1' },
+                core2: { x: 840, y: 105, sub: '2.2.2.2' },
+                core3: { x: 550, y: 175, sub: '3.3.3.3' },
+                pea1:  { x: 185, y: 295, sub: '10.1.1.1' },
+                cea1:  { x: 185, y: 390, sub: 'AS 65001' },
+                swa1:  { x: 185, y: 480, sub: 'VLAN 10' },
+                ra1:   { x: 185, y: 560, sub: '172.16.1.0/24' },
+                peb1:  { x: 915, y: 295, sub: '10.1.1.2' },
+                ceb1:  { x: 915, y: 390, sub: 'AS 65002' },
+                swb1:  { x: 915, y: 480, sub: 'VLAN 10' },
+                rb1:   { x: 915, y: 560, sub: '172.16.2.0/24' },
+                pec1:  { x: 550, y: 295, sub: '10.1.1.3' },
+                cec1:  { x: 550, y: 390, sub: 'AS 65003' },
+                swc1:  { x: 550, y: 480, sub: 'VLAN 10' },
+                rc1:   { x: 550, y: 560, sub: '172.16.3.0/24' },
+            };
+
+            const links = [
+                ['core1', 'core2', '10.0.12.0/30', true],
+                ['core1', 'core3', '10.0.13.0/30', true],
+                ['core2', 'core3', '10.0.23.0/30', true],
+                ['core1', 'pea1', '10.0.1.0/30', true],
+                ['core2', 'peb1', '10.0.2.0/30', true],
+                ['core3', 'pec1', '10.0.3.0/30', true],
+                ['pea1', 'cea1', 'eBGP · VRF-A', false],
+                ['cea1', 'swa1', '10.10.1.0/24', false],
+                ['swa1', 'ra1', 'Access V10', false],
+                ['peb1', 'ceb1', 'eBGP · VRF-B', false],
+                ['ceb1', 'swb1', '10.20.1.0/24', false],
+                ['swb1', 'rb1', 'Access V10', false],
+                ['pec1', 'cec1', 'eBGP · VRF-C', false],
+                ['cec1', 'swc1', '10.30.1.0/24', false],
+                ['swc1', 'rc1', 'Access V10', false],
+            ];
+
+            let out = `
+                <rect x="130" y="25" width="840" height="190" rx="14" fill="${zoneBg}" stroke="${borderCol}" stroke-dasharray="6 4"/>
+                <text x="150" y="50" fill="#38BDF8" font-size="12" font-weight="700" font-family="JetBrains Mono, monospace">AS 65000 PROVIDER BACKBONE · OSPF AREA 0 · MPLS LDP · MP-BGP VPNv4</text>
+
+                <rect x="45" y="245" width="280" height="350" rx="12" fill="${zoneBg}" stroke="${borderCol}"/>
+                <text x="62" y="267" fill="${textSub}" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ZONE A · VRF ENTERPRISE-A</text>
+
+                <rect x="410" y="245" width="280" height="350" rx="12" fill="${zoneBg}" stroke="${borderCol}"/>
+                <text x="427" y="267" fill="${textSub}" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ZONE C · VRF ENTERPRISE-C</text>
+
+                <rect x="775" y="245" width="280" height="350" rx="12" fill="${zoneBg}" stroke="${borderCol}"/>
+                <text x="792" y="267" fill="${textSub}" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">ZONE B · VRF ENTERPRISE-B</text>
+            `;
+
+            links.forEach(([a, b, lbl, isCore]) => {
+                const p1 = coords[a], p2 = coords[b];
+                const d1 = byId[a], d2 = byId[b];
+                const up = d1 && d2 && d1.reachable && d2.reachable;
+                const cls = up ? (isCore ? 'topo-link core-up' : 'topo-link up') : 'topo-link down';
+                const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+                out += `<line class="${cls}" x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}"/>`;
+                out += `<rect x="${mx - 44}" y="${my - 9}" width="88" height="17" rx="4" fill="${cardBg}" stroke="${borderCol}" stroke-width="0.8"/>`;
+                out += `<text x="${mx}" y="${my + 3}" text-anchor="middle" fill="${textSub}" font-size="9.5" font-family="JetBrains Mono, monospace">${lbl}</text>`;
+            });
+
+            Object.entries(coords).forEach(([id, pos]) => {
+                const d = byId[id] || { id, name: id.toUpperCase(), reachable: false, metrics: {}, model: '' };
+                const stroke = d.reachable ? (id.startsWith('core') ? '#38BDF8' : '#10B981') : '#F43F5E';
+                const cpu = d.metrics && typeof d.metrics.cpu_1min === 'number' ? `${d.metrics.cpu_1min}%` : '—';
+                out += `<g class="topo-node" transform="translate(${pos.x - 68}, ${pos.y - 24})" onclick="openDeviceModal('${id}')">
+                    <rect width="136" height="48" rx="9" fill="${cardBg}" stroke="${stroke}" stroke-width="1.8"/>
+                    <circle cx="14" cy="17" r="4" fill="${d.reachable ? '#10B981' : '#F43F5E'}"/>
+                    <text x="25" y="21" fill="${textMain}" font-size="12" font-weight="700" font-family="Inter, sans-serif">${d.name}</text>
+                    <text x="126" y="21" text-anchor="end" fill="${stroke}" font-size="10" font-weight="600" font-family="JetBrains Mono, monospace">${cpu}</text>
+                    <text x="14" y="38" fill="${textSub}" font-size="9.5" font-family="JetBrains Mono, monospace">${pos.sub} · ${d.model}</text>
+                </g>`;
+            });
+
+            svg.innerHTML = out;
+        }
+
+        // ── DEVICE MODAL (HISTORY + QUICK CONTROLS) ──────
+        async function openDeviceModal(deviceId) {
+            const d = devices.find(x => x.id === deviceId);
+            if (!d) return;
+            document.getElementById('modal-title').textContent = `${d.name} (${d.role || d.type})`;
+            document.getElementById('modal-subtitle').textContent = `${d.ip} · ${d.model} · ${d.zone}`;
+            const mem = getMemPct(d);
+            document.getElementById('modal-stats').innerHTML = `
+                <div class="metric-box"><div class="metric-lbl">Status</div><div class="metric-val" style="color:${d.reachable ? 'var(--green)' : 'var(--red)'}">${d.reachable ? 'ONLINE' : 'OFFLINE'}</div></div>
+                <div class="metric-box"><div class="metric-lbl">CPU</div><div class="metric-val">${d.metrics.cpu_1min || 0}%</div></div>
+                <div class="metric-box"><div class="metric-lbl">Memory</div><div class="metric-val" style="color:var(--purple)">${mem}%</div></div>
+                <div class="metric-box"><div class="metric-lbl">Interfaces</div><div class="metric-val" style="color:var(--accent)">${d.interfaces?.up || 0}/${d.interfaces?.total || 0}</div></div>
+            `;
+            document.getElementById('modal-cfg-btn').onclick = () => { closeModal(); jumpToConfig(d.id); };
+            document.getElementById('modal-gns3-btns').innerHTML = d.gns3_node_id ? `
+                <button class="btn sm" onclick="gns3Action('${d.gns3_node_id}','start')">▶ Start</button>
+                <button class="btn sm danger" onclick="gns3Action('${d.gns3_node_id}','stop')">⏹ Stop</button>
+                <button class="btn sm" onclick="gns3Action('${d.gns3_node_id}','reload')">↺ Reload</button>
+            ` : '';
+            document.getElementById('device-modal').classList.add('open');
+
+            try {
+                const res = await fetch(`/api/devices/${deviceId}/metrics?limit=40`);
+                const rows = (await res.json()).reverse();
+                const cpuRows = rows.filter(r => r.metric === 'cpu_1min');
+                const memRows = rows.filter(r => r.metric === 'memory_used' && r.unit === 'percent');
+                const labels = cpuRows.map(r => new Date(r.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}));
+                const ctx = document.getElementById('historyChart').getContext('2d');
+                if (historyChart) historyChart.destroy();
+                historyChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'CPU %', data: cpuRows.map(r => r.value), borderColor: '#38BDF8', backgroundColor: 'rgba(56,189,248,0.12)', fill: true, tension: 0.35, pointRadius: 2 },
+                            ...(memRows.length ? [{ label: 'Memory %', data: memRows.map(r => r.value), borderColor: '#A78BFA', backgroundColor: 'rgba(167,139,250,0.12)', fill: true, tension: 0.35, pointRadius: 2 }] : [])
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 100, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94A3B8' } }, x: { grid: { display: false }, ticks: { color: '#94A3B8', maxTicksLimit: 8 } } },
+                        plugins: { legend: { labels: { color: '#94A3B8' } } }
+                    }
+                });
+            } catch (e) { console.error(e); }
+        }
+        function closeModal() { document.getElementById('device-modal').classList.remove('open'); }
+
+        // ── CONFIGS & DIFF VIEWER ────────────────────────
+        function renderConfigDeviceList() {
+            const el = document.getElementById('config-device-list');
+            el.innerHTML = devices.map(d => `
+                <div class="list-item ${currentConfigDevice === d.id ? 'active' : ''}" onclick="selectConfigDevice('${d.id}')">
+                    <div>
+                        <div style="font-weight:600; font-size:0.83rem;">${d.name}</div>
+                        <div style="font-size:0.71rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;">${d.ip} · ${d.zone}</div>
+                    </div>
+                    <span class="pulse-dot ${d.reachable ? 'online' : 'danger'}" style="width:7px;height:7px;"></span>
+                </div>
+            `).join('');
+        }
+
+        function jumpToConfig(deviceId) {
+            showPage('configs');
+            selectConfigDevice(deviceId);
+        }
+
+        async function selectConfigDevice(deviceId) {
+            currentConfigDevice = deviceId;
+            diffMode = false;
+            document.getElementById('diff-controls').style.display = 'none';
+            const d = devices.find(x => x.id === deviceId);
+            document.getElementById('cfg-header-title').textContent = `${d ? d.name : deviceId} — Running Configuration`;
+            document.getElementById('cfg-header-sub').textContent = d ? `${d.ip} · ${d.model}` : '';
+            renderConfigDeviceList();
+
+            await loadConfigVersions(deviceId);
+            const res = await fetch(`/api/devices/${deviceId}/config`);
+            const data = await res.json();
+            if (data.config) {
+                currentConfigText = data.config;
+                renderConfigText(data.config);
+            } else {
+                currentConfigText = '';
+                document.getElementById('config-viewer').innerHTML = `<span style="color:var(--text-muted);">No archived config yet. Click "Pull Live SSH" to fetch and save v1.</span>`;
+            }
+        }
+
+        async function loadConfigVersions(deviceId) {
+            const res = await fetch(`/api/devices/${deviceId}/config/versions`);
+            currentConfigVersions = await res.json();
+            const sel = document.getElementById('cfg-version-select');
+            const diffBtn = document.getElementById('cfg-diff-toggle');
+            if (currentConfigVersions.length > 0) {
+                const opts = currentConfigVersions.map(v => `<option value="${v.id}">v${v.version} · ${new Date(v.timestamp).toLocaleString()}</option>`).join('');
+                sel.innerHTML = opts;
+                sel.style.display = 'inline-block';
+                document.getElementById('diff-ver-a').innerHTML = opts;
+                document.getElementById('diff-ver-b').innerHTML = opts;
+                if (currentConfigVersions.length >= 2) {
+                    document.getElementById('diff-ver-a').selectedIndex = 1;
+                    document.getElementById('diff-ver-b').selectedIndex = 0;
+                    diffBtn.style.display = 'inline-flex';
+                } else {
+                    diffBtn.style.display = 'none';
+                }
+            } else {
+                sel.style.display = 'none';
+                diffBtn.style.display = 'none';
+            }
+        }
+
+        async function loadSelectedConfigVersion() {
+            const id = document.getElementById('cfg-version-select').value;
+            if (!id) return;
+            const res = await fetch(`/api/configs/${id}`);
+            const data = await res.json();
+            if (data.config) {
+                diffMode = false;
+                document.getElementById('diff-controls').style.display = 'none';
+                currentConfigText = data.config;
+                renderConfigText(data.config);
+            }
+        }
+
+        function pullLiveConfig() {
+            if (!currentConfigDevice) { showToast('Select a device first', 'warning'); return; }
+            document.getElementById('config-viewer').innerHTML = '<span style="color:var(--accent);">Connecting via SSH jump host to fetch show running-config…</span>';
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ action: 'get_config', device_id: currentConfigDevice }));
+            } else {
+                fetch(`/api/devices/${currentConfigDevice}/refresh-config`, { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) { currentConfigText = data.config; renderConfigText(data.config); loadConfigVersions(currentConfigDevice); showToast('Config archived', 'success'); }
+                        else showToast(data.error || 'SSH failed', 'error');
+                    });
+            }
+        }
+
+        function renderConfigText(text) {
+            document.getElementById('config-viewer').innerHTML = text.split('\n').map(line => {
+                const t = line.trim();
+                if (!t || t.startsWith('!')) return `<div class="cfg-comment">${escapeHtml(line)}</div>`;
+                if (/^(interface|router|ip vrf|vlan|line)\b/i.test(t)) return `<div class="cfg-section">${escapeHtml(line)}</div>`;
+                if (!line.startsWith(' ')) return `<div class="cfg-cmd">${escapeHtml(line)}</div>`;
+                return `<div class="cfg-sub">${escapeHtml(line)}</div>`;
+            }).join('');
+        }
+
+        function toggleDiffMode() {
+            diffMode = !diffMode;
+            document.getElementById('diff-controls').style.display = diffMode ? 'flex' : 'none';
+            if (diffMode) runConfigDiff();
+            else if (currentConfigText) renderConfigText(currentConfigText);
+        }
+
+        async function runConfigDiff() {
+            const a = parseInt(document.getElementById('diff-ver-a').value);
+            const b = parseInt(document.getElementById('diff-ver-b').value);
+            const res = await fetch('/api/configs/diff', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ config_a_id: a, config_b_id: b })
+            });
+            const data = await res.json();
+            const viewer = document.getElementById('config-viewer');
+            if (!data.diff || !data.diff.length) {
+                viewer.innerHTML = '<span style="color:var(--green);">No differences between the selected versions.</span>';
+                return;
+            }
+            viewer.innerHTML = data.diff.map(d => {
+                const prefix = d.type === 'added' ? '+ ' : (d.type === 'removed' ? '- ' : '  ');
+                return `<div class="diff-line ${d.type}">${escapeHtml((d.type === 'header' ? '' : prefix) + d.text)}</div>`;
+            }).join('');
+        }
+
+        function downloadConfig() {
+            if (!currentConfigText) { showToast('No config loaded', 'warning'); return; }
+            const blob = new Blob([currentConfigText], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${currentConfigDevice}-running-config-${new Date().toISOString().slice(0,10)}.cfg`;
+            a.click();
+        }
+
+        // ── AUTOMATION ENGINE ────────────────────────────
+        function initEditor() {
+            if (editor) return;
+            require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.36.1/min/vs' }});
+            require(['vs/editor/editor.main'], () => {
+                editor = monaco.editor.create(document.getElementById('monaco-editor'), {
+                    value: pendingScriptContent || `# ISP MPLS Automation Script\n# Helpers: DEVICES, log(msg, type), send_command(id, cmd), send_config(id, cmds)\n\nfor dev in DEVICES:\n    out = send_command(dev["id"], "show version | include uptime")\n    log(f"{dev['name']}: {out.strip()[:80] if out else 'NO OUTPUT'}", "success" if out else "error")\n`,
+                    language: 'python', theme: 'vs-dark', fontSize: 13,
+                    fontFamily: "'JetBrains Mono', monospace",
+                    minimap: { enabled: false }, scrollBeyondLastLine: false, automaticLayout: true, padding: { top: 12 }
+                });
+                editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runScript());
+                pendingScriptContent = null;
+            });
+        }
+
+        function loadMplsVerifyTemplate() {
+            const tpl = `# Full MPLS L3VPN Control-Plane & Cross-Zone Ping Verification
+checks = [
+    ("core1", "show ip ospf neighbor"),
+    ("core1", "show mpls ldp neighbor"),
+    ("core1", "show ip bgp vpnv4 all summary"),
+    ("pea1",  "show ip route vrf ENTERPRISE-A"),
+    ("core1", "ping 10.0.12.2 source 10.0.12.1"),
+    ("cea1",  "ping 10.20.1.1 source 10.10.1.1"),
+    ("cea1",  "ping 10.30.1.1 source 10.10.1.1"),
+]
+
+for dev_id, cmd in checks:
+    log(f"=== {dev_id.upper()} :: {cmd} ===")
+    out = send_command(dev_id, cmd)
+    log(out if out else "NO OUTPUT / FAILED", "success" if out else "error")
+`;
+            currentScriptId = null;
+            document.getElementById('script-name').value = 'MPLS_Full_Verification';
+            if (editor) editor.setValue(tpl); else pendingScriptContent = tpl;
+            selectedScriptDevices = new Set(['core1', 'pea1', 'cea1']);
+            renderScriptDeviceChips();
+            showToast('Loaded MPLS verification script & selected core1, pea1, cea1', 'info');
+        }
+
+        function renderScriptDeviceChips() {
+            document.getElementById('selected-count').textContent = selectedScriptDevices.size;
+            document.getElementById('script-device-selector').innerHTML = devices.map(d =>
+                `<span class="chip ${selectedScriptDevices.has(d.id) ? 'selected' : ''}" onclick="toggleScriptDevice('${d.id}')">${d.name}</span>`
+            ).join('');
+        }
+
+        function toggleScriptDevice(id) {
+            if (selectedScriptDevices.has(id)) selectedScriptDevices.delete(id);
+            else selectedScriptDevices.add(id);
+            renderScriptDeviceChips();
+        }
+
+        function selectGroup(group) {
+            if (group === 'all') selectedScriptDevices = new Set(devices.map(d => d.id));
+            else if (group === 'none') selectedScriptDevices.clear();
+            else selectedScriptDevices = new Set(devices.filter(d => d.role === group).map(d => d.id));
+            renderScriptDeviceChips();
+        }
+
+        function appendConsole(text, type) {
+            const box = document.getElementById('script-output');
+            if (!text) return;
+            text.split('\n').forEach(line => {
+                const div = document.createElement('div');
+                const m = line.match(/^\[\[(INFO|SUCCESS|ERROR|WARNING)\]\]\s*(.*)$/);
+                if (m) { div.className = `log-${m[1].toLowerCase()}`; div.textContent = `[${new Date().toLocaleTimeString()}] ${m[2]}`; }
+                else { div.className = `log-${type || 'info'}`; div.textContent = `[${new Date().toLocaleTimeString()}] ${line}`; }
+                box.appendChild(div);
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+        function clearConsole() { document.getElementById('script-output').innerHTML = ''; }
+        function copyConsole() {
+            navigator.clipboard.writeText(document.getElementById('script-output').innerText);
+            showToast('Console output copied', 'success');
+        }
+
+        async function runScript() {
+            if (selectedScriptDevices.size === 0) { showToast('Select at least one target device', 'error'); return; }
+            const content = editor ? editor.getValue() : '';
+            clearConsole();
+            appendConsole(`Running against ${selectedScriptDevices.size} target device(s)…`, 'info');
+            const payload = { action: 'execute_script', content, target_devices: Array.from(selectedScriptDevices) };
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(payload));
+            } else {
+                const res = await fetch('/api/scripts/execute', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                const data = await res.json();
+                appendConsole(data.output || data.error || 'Done', data.success ? 'success' : 'error');
+            }
+        }
+
+        async function saveScript() {
+            const name = document.getElementById('script-name').value.trim();
+            if (!name) { showToast('Enter a script name first', 'warning'); return; }
+            const content = editor ? editor.getValue() : '';
+            const url = currentScriptId ? `/api/scripts/${currentScriptId}` : '/api/scripts';
+            const method = currentScriptId ? 'PUT' : 'POST';
+            const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name, content }) });
+            const data = await res.json();
+            if (res.ok) {
+                if (data.id) currentScriptId = data.id;
+                showToast('Script saved', 'success');
+                loadSavedScripts();
+            } else showToast(data.error || 'Save failed', 'error');
+        }
+
+        async function loadSavedScripts() {
+            const res = await fetch('/api/scripts');
+            const list = await res.json();
+            const el = document.getElementById('saved-scripts-list');
+            if (!list.length) { el.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);">No saved scripts</div>'; return; }
+            el.innerHTML = list.map(s => `
+                <div class="list-item ${currentScriptId === s.id ? 'active' : ''}" onclick="loadScriptContent(${s.id})">
+                    <div style="min-width:0; flex:1;">
+                        <div style="font-weight:600; font-size:0.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(s.name)}</div>
+                        <div style="font-size:0.7rem; color:var(--text-muted);">${new Date(s.created_at).toLocaleDateString()}</div>
+                    </div>
+                    <button class="del-btn" onclick="deleteScript(event, ${s.id}, '${escapeHtml(s.name).replace(/'/g, "\\'")}')">✕</button>
+                </div>
+            `).join('');
+        }
+
+        async function loadScriptContent(id) {
+            const res = await fetch(`/api/scripts/${id}`);
+            const s = await res.json();
+            currentScriptId = s.id;
+            document.getElementById('script-name').value = s.name || '';
+            if (editor) editor.setValue(s.content || ''); else pendingScriptContent = s.content || '';
+            loadSavedScripts();
+            showToast(`Loaded "${s.name || 'script'}"`, 'success');
+        }
+
+        async function deleteScript(e, id, name) {
+            e.stopPropagation();
+            if (!confirm(`Delete "${name}"?`)) return;
+            await fetch(`/api/scripts/${id}`, { method: 'DELETE' });
+            if (currentScriptId === id) currentScriptId = null;
+            loadSavedScripts();
+            showToast(`Deleted "${name}"`, 'success');
+        }
+
+        function newScript() {
+            currentScriptId = null;
+            document.getElementById('script-name').value = '';
+            const tpl = `# New Automation Script\nlog("Starting...")\n`;
+            if (editor) editor.setValue(tpl); else pendingScriptContent = tpl;
+            loadSavedScripts();
+        }
+
+        // ── ALERTS ───────────────────────────────────────
+        async function refreshAlertSummary() {
+            try {
+                const res = await fetch('/api/alerts?limit=50&unacknowledged=true');
+                const alerts = await res.json();
+                const count = alerts.length;
+                const pill = document.getElementById('header-alert-pill');
+                const badge = document.getElementById('nav-alert-badge');
+                document.getElementById('header-alert-count').textContent = count;
+                pill.style.display = count > 0 ? 'inline-flex' : 'none';
+                badge.textContent = count;
+                badge.style.display = count > 0 ? 'inline-block' : 'none';
+
+                const kpiEl = document.getElementById('kpi-alerts');
+                kpiEl.textContent = count;
+                kpiEl.style.color = count > 0 ? 'var(--red)' : 'var(--green)';
+                document.getElementById('kpi-alerts-sub').textContent = count > 0 ? `${count} unacknowledged incident(s)` : 'All systems nominal';
+                document.getElementById('kpi-alerts-bar').style.width = count > 0 ? '100%' : '0%';
+
+                const feed = document.getElementById('overview-alerts-feed');
+                if (!count) {
+                    feed.innerHTML = `<div style="padding:2rem 1rem; text-align:center; color:var(--green); font-size:0.85rem; font-weight:600;">✓ Zero active incidents — all monitored nodes healthy</div>`;
+                } else {
+                    feed.innerHTML = alerts.slice(0, 5).map(a => `
+                        <div class="alert-row ${a.severity}">
+                            <div style="min-width:0;">
+                                <div style="font-size:0.8rem; font-weight:600;"><span class="sev-tag ${a.severity}">${a.severity}</span>${escapeHtml(a.message)}</div>
+                                <div style="font-size:0.7rem; color:var(--text-muted); margin-top:3px;">${new Date(a.timestamp).toLocaleString()}</div>
+                            </div>
+                            <button class="btn sm" onclick="acknowledgeAlert(${a.id})">Ack</button>
+                        </div>
+                    `).join('');
+                }
+            } catch (e) {}
+        }
+
+        async function loadAlerts(unackOnly = true) {
+            document.getElementById('tab-unack').classList.toggle('active', unackOnly);
+            document.getElementById('tab-all').classList.toggle('active', !unackOnly);
+            const res = await fetch(`/api/alerts?limit=50&unacknowledged=${unackOnly}`);
+            const alerts = await res.json();
+            const list = document.getElementById('alerts-list');
+            if (!alerts.length) {
+                list.innerHTML = '<div style="color:var(--green); padding:1.5rem; text-align:center; font-size:0.85rem;">No alerts in this view.</div>';
+                return;
+            }
+            list.innerHTML = alerts.map(a => `
+                <div class="alert-row ${a.severity} ${a.acknowledged ? 'acknowledged' : ''}">
+                    <div>
+                        <div style="font-size:0.84rem; font-weight:600;"><span class="sev-tag ${a.severity}">${a.severity}</span>${escapeHtml(a.message)}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">${new Date(a.timestamp).toLocaleString()}</div>
+                    </div>
+                    ${!a.acknowledged ? `<button class="btn sm" onclick="acknowledgeAlert(${a.id})">Acknowledge</button>` : '<span style="font-size:0.74rem;color:var(--text-muted);">Resolved</span>'}
+                </div>
+            `).join('');
+        }
+
+        async function loadAlertRules() {
+            const res = await fetch('/api/alerts/rules');
+            const rules = await res.json();
+            document.getElementById('alert-rules-list').innerHTML = rules.map(r => `
+                <div class="rule-row">
+                    <div>
+                        <div style="font-weight:600; font-size:0.83rem;">${r.id}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted); font-family:'JetBrains Mono',monospace;">${r.metric} ${r.operator} ${r.threshold}</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:0.6rem;">
+                        <input type="number" class="input mono" value="${r.threshold}" style="width:66px; padding:0.25rem 0.45rem;" onchange="updateRule('${r.id}', true, this.value)">
+                        <label class="switch"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="updateRule('${r.id}', this.checked)"><span class="slider"></span></label>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function acknowledgeAlert(id) {
+            await fetch(`/api/alerts/${id}/acknowledge`, { method: 'POST' });
+            refreshAlertSummary();
+            if (document.getElementById('page-alerts').classList.contains('active')) loadAlerts(true);
+            showToast('Alert acknowledged', 'success');
+        }
+
+        async function acknowledgeAllAlerts() {
+            await fetch('/api/alerts/acknowledge-all', { method: 'POST' });
+            refreshAlertSummary();
+            loadAlerts(true);
+            showToast('All open alerts acknowledged', 'success');
+        }
+
+        async function updateRule(id, enabled, threshold = null) {
+            const body = threshold !== null ? { enabled, threshold: parseFloat(threshold) } : { enabled };
+            await fetch(`/api/alerts/rules/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+            showToast(`Rule "${id}" updated`, 'success');
+        }
+
+        // ── GNS3 & SYSTEM HEALTH ─────────────────────────
+        async function loadGNS3Status() {
+            try {
+                const res = await fetch('/api/gns3/status');
+                const s = await res.json();
+                const el = document.getElementById('gns3-status-box');
+                if (s.connected) {
+                    el.innerHTML = `
+                        <div>Status: <strong style="color:var(--green);">● Connected</strong> (v${s.gns3_version || '?'})</div>
+                        <div>Project: <strong>${escapeHtml(s.project_name || s.project_id)}</strong></div>
+                        <div>Mapped Devices: <strong>${s.mapped_devices} / ${s.total_devices}</strong> (${s.nodes.length} total GNS3 nodes)</div>
+                    `;
+                } else {
+                    el.innerHTML = `<div style="color:var(--red);">● Disconnected — ${escapeHtml(s.error || 'Unknown error')}</div>`;
+                }
+            } catch (e) {}
+        }
+
+        async function loadHealth() {
+            try {
+                const res = await fetch('/api/health');
+                const h = await res.json();
+                document.getElementById('sb-jump-ip').textContent = h.jump_host || '192.168.133.129';
+                const js = document.getElementById('sb-jump-state');
+                js.textContent = h.jump_host_connected ? 'Connected' : 'Idle/Down';
+                js.style.color = h.jump_host_connected ? 'var(--green)' : 'var(--amber)';
+                document.getElementById('sb-poll-int').textContent = `${h.poll_interval}s`;
+                document.getElementById('health-status-box').innerHTML = `
+                    <div>Jump Host: <strong style="font-family:'JetBrains Mono',monospace;">${h.jump_host}</strong> (${h.jump_host_connected ? '<span style="color:var(--green);">Connected</span>' : '<span style="color:var(--amber);">Waiting</span>'})</div>
+                    <div>GNS3 API: <strong style="font-family:'JetBrains Mono',monospace;">${h.gns3_server}</strong></div>
+                    <div>Concurrency Cap: <strong>${h.max_concurrent_polls} parallel SSH sessions</strong> (prevents OpenSSH MaxSessions drops)</div>
+                    <div>Poll Interval: <strong>${h.poll_interval}s</strong> · Last Poll: <strong>${h.last_poll}</strong></div>
+                `;
+            } catch (e) {}
+        }
+
+        async function discoverGNS3() {
+            showToast('Discovering GNS3 nodes…', 'info');
+            await fetch('/api/gns3/discover', { method: 'POST' });
+            const devRes = await fetch('/api/devices');
+            updateDevices(await devRes.json());
+            loadGNS3Status();
+            showToast('GNS3 node mapping updated', 'success');
+        }
+
+        async function gns3Action(nodeId, action) {
+            showToast(`Sending ${action} command…`, 'info');
+            const res = await fetch(`/api/gns3/nodes/${nodeId}/${action}`, { method: 'POST' });
+            const data = await res.json();
+            showToast(data.error ? `Error: ${data.error}` : `Node ${action} triggered`, data.error ? 'error' : 'success');
+        }
+
+        function manualPoll() {
+            const sp = document.getElementById('poll-spinner');
+            const txt = document.getElementById('poll-btn-text');
+            sp.style.display = 'inline-block';
+            txt.textContent = 'Polling…';
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ action: 'poll' }));
+            else fetch('/api/poll', { method: 'POST' });
+            setTimeout(() => { sp.style.display = 'none'; txt.textContent = 'Poll All Devices'; }, 2500);
+        }
+
+        // ── NAVIGATION & UTILS ───────────────────────────
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === id));
+            document.getElementById(`page-${id}`)?.classList.add('active');
+            if (id === 'scripts') { if (!editor) setTimeout(initEditor, 80); loadSavedScripts(); }
+            if (id === 'alerts') { loadAlerts(true); loadAlertRules(); }
+            if (id === 'settings') { loadGNS3Status(); loadHealth(); }
+        }
+
+        function formatUptime(v) {
+            if (!v) return '—';
+            if (typeof v === 'string') return v.length > 32 ? v.slice(0, 32) + '…' : v;
+            const s = Math.floor((parseInt(v) || 0) / 100);
+            return `${Math.floor(s/86400)}d ${Math.floor((s%86400)/3600)}h ${Math.floor((s%3600)/60)}m`;
+        }
+
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = String(s || '');
+            return d.innerHTML;
+        }
+
+        function showToast(msg, type = 'info') {
+            const wrap = document.getElementById('toast-wrap');
+            const t = document.createElement('div');
+            t.className = `toast ${type}`;
+            t.textContent = msg;
+            wrap.appendChild(t);
+            setTimeout(() => t.remove(), 3800);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            connectWebSocket();
+            fetch('/api/devices').then(r => r.json()).then(updateDevices);
+            refreshAlertSummary();
+            loadHealth();
+            setInterval(refreshAlertSummary, 30000);
+            setInterval(loadHealth, 30000);
+        });
+
+        window.addEventListener('resize', () => { if (editor) editor.layout(); });
+    </script>
+</body>
+</html>

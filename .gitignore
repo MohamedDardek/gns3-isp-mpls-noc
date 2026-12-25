@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment & Secrets (NEVER commit credentials)
+.env
+.env.local
+
+# SQLite Database & Local Config Backups (contains device secret hashes)
+*.db
+*.sqlite
+*.sqlite3
+backups/
+logs/
+
+# GNS3 Disk Images & Proprietary Cisco OS Binaries
+project-files/
+*.gns3project
+*.qcow2
+*.vmdk
+*.bin
+*.image
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
